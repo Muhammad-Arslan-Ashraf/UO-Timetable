@@ -1,10 +1,21 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
 import TimetableFilters from '../components/TimetableFilters';
 import DaySchedule from '../components/DaySchedule';
 import { useTimetable } from '../context/TimetableContext';
 import { DAY_ORDER } from '../data/sampleData';
 import { Search, BookOpen, Calendar } from 'lucide-react';
+
+const STORAGE_KEY = 'okara_last_timetable_search';
+
+const getSavedSearch = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
 
 const EmptyState = ({ searched }) => (
   <div className="text-center py-16">
@@ -23,11 +34,36 @@ const EmptyState = ({ searched }) => (
 );
 
 const TimetablePage = () => {
-  const { findTimetable } = useTimetable();
-  const [filters, setFilters] = useState({ department: '', program: '', semester: '', section: '', shift: '' });
+  const { findTimetable, timetables } = useTimetable();
+
+  // Read saved filters once at mount time (stable reference)
+  const savedSearchRef = useState(() => getSavedSearch())[0];
+
+  const [filters, setFilters] = useState(
+    savedSearchRef?.filters || { department: '', program: '', semester: '', section: '', shift: '' }
+  );
   const [timetable, setTimetable] = useState(null);
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [autoRestored, setAutoRestored] = useState(false);
+
+  // Auto-restore last search result once Firestore data is loaded
+  useEffect(() => {
+    if (autoRestored || timetables.length === 0) return;
+    const saved = savedSearchRef;
+    if (!saved?.filters?.department) { setAutoRestored(true); return; }
+
+    const { department, program, semester, section, shift } = saved.filters;
+    if (!department || !program || !semester || !shift) { setAutoRestored(true); return; }
+
+    const result = findTimetable(department, program, semester, section, shift);
+    if (result) {
+      setTimetable(result);
+      setSearched(true);
+    }
+    setAutoRestored(true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timetables]);
 
   const handleSearch = async () => {
     if (!filters.department || !filters.program || !filters.semester || !filters.shift) {
@@ -41,12 +77,18 @@ const TimetablePage = () => {
     setTimetable(result || null);
     setSearched(true);
     setLoading(false);
+
     if (result) {
+      // Persist the filters so next visit auto-restores the result
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ filters }));
+      } catch { /* storage quota exceeded — silent fail */ }
       toast.success(`Found timetable for ${filters.program} ${filters.semester} (${filters.shift})`);
     } else {
       toast.error('No timetable found for this selection');
     }
   };
+
 
   const orderedDays = timetable
     ? DAY_ORDER.filter(d => timetable.days[d] && timetable.days[d].length > 0)

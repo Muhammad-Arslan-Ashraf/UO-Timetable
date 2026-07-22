@@ -108,6 +108,19 @@ const AllTimetables = () => {
     navigate('/admin/builder', { state: { editIds: ids } });
   };
 
+  const handleDeleteDept = async (dept) => {
+    if (window.confirm(`Are you sure you want to delete ALL timetables for the Department of ${dept}?\nThis will remove them from the database permanently.`)) {
+      const ids = grouped[dept].map(t => t.id);
+      try {
+        await Promise.all(ids.map(id => deleteTimetable(id)));
+        toast.success(`Successfully deleted all timetables for Department of ${dept}`);
+      } catch (error) {
+        console.error("Error deleting department timetables:", error);
+        toast.error("Failed to delete some timetables");
+      }
+    }
+  };
+
   // Group timetables by department
   const grouped = timetables.reduce((acc, t) => {
     const dept = t.department || 'Uncategorized';
@@ -153,12 +166,20 @@ const AllTimetables = () => {
                   </p>
                 </div>
                 <div className="flex-1 border-t-2 border-dashed border-slate-200 hidden sm:block mx-2" />
-                <button
-                  onClick={() => handleEditDept(dept)}
-                  className="shrink-0 flex items-center gap-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-4 py-2 rounded-xl text-xs font-bold transition-colors"
-                >
-                  <Edit size={14} /> Edit All
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={() => handleEditDept(dept)}
+                    className="flex items-center gap-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-4 py-2 rounded-xl text-xs font-bold transition-colors"
+                  >
+                    <Edit size={14} /> Edit All
+                  </button>
+                  <button
+                    onClick={() => handleDeleteDept(dept)}
+                    className="flex items-center gap-2 bg-red-50 text-red-700 hover:bg-red-100 px-4 py-2 rounded-xl text-xs font-bold transition-colors"
+                  >
+                    <Trash2 size={14} /> Delete All
+                  </button>
+                </div>
               </div>
 
               {/* Cards Grid */}

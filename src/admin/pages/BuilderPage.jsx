@@ -3,20 +3,22 @@ import { useLocation } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import { Plus, Trash2, AlertTriangle, Save, PlusCircle, Copy, Download, ArrowRight, ArrowLeft, Settings } from 'lucide-react';
 import { useTimetable } from '../../context/TimetableContext';
-import { DEPARTMENTS, PROGRAMS, SEMESTERS, SHIFTS, SECTIONS, DAY_ORDER } from '../../data/sampleData';
+import { saveToStorage, getFromStorage, removeFromStorage } from '../../utils/storage';
+import { DEPARTMENTS, PROGRAMS, SEMESTERS, SHIFTS, SECTIONS, DAY_ORDER, DEPARTMENT_PROGRAMS } from '../../data/sampleData';
 import { detectClash } from '../../utils/clashDetector';
 import * as htmlToImage from 'html-to-image';
 import { jsPDF } from 'jspdf';
 
-const Select = ({ value, onChange, options, label }) => (
-  <div className="flex bg-slate-50 border border-slate-200 rounded-lg overflow-hidden flex-1 min-w-[120px]">
+const Select = ({ value, onChange, options, label, disabled }) => (
+  <div className={`flex bg-slate-50 border border-slate-200 rounded-lg overflow-hidden flex-1 min-w-[120px] ${disabled ? 'opacity-50 pointer-events-none' : ''}`}>
     <div className="bg-slate-100 text-slate-500 text-[10px] uppercase font-bold px-2 py-2 border-r border-slate-200 flex items-center shrink-0">
       {label}
     </div>
     <select
       value={value}
       onChange={e => onChange(e.target.value)}
-      className="px-2 py-2 text-xs font-semibold text-slate-800 focus:outline-none bg-transparent flex-1"
+      disabled={disabled}
+      className="px-2 py-2 text-xs font-semibold text-slate-800 focus:outline-none bg-transparent flex-1 cursor-pointer disabled:cursor-not-allowed"
       title={label}
     >
       <option value="">...</option>
@@ -30,7 +32,11 @@ const TimetableGrid = ({ builder, onUpdate, allTimetables, onDelete, onDuplicate
   const gridRef = useRef(null);
 
   const handleMeta = (field, val) => {
-    onUpdate({ ...builder, meta: { ...builder.meta, [field]: val } });
+    const updatedMeta = { ...builder.meta, [field]: val };
+    if (field === 'department') {
+      updatedMeta.program = '';
+    }
+    onUpdate({ ...builder, meta: updatedMeta });
   };
 
   const addTimeSlot = () => {
@@ -130,7 +136,13 @@ const TimetableGrid = ({ builder, onUpdate, allTimetables, onDelete, onDuplicate
         {/* Row 1: Timetable Metadata */}
         <div className="flex flex-wrap items-center gap-2 flex-1">
           <Select label="Dept" value={builder.meta.department} onChange={v => handleMeta('department', v)} options={DEPARTMENTS} />
-          <Select label="Prog" value={builder.meta.program} onChange={v => handleMeta('program', v)} options={PROGRAMS} />
+          <Select 
+            label="Prog" 
+            value={builder.meta.program} 
+            onChange={v => handleMeta('program', v)} 
+            options={builder.meta.department ? (DEPARTMENT_PROGRAMS[builder.meta.department] || []) : []} 
+            disabled={!builder.meta.department}
+          />
           <Select label="Sem" value={builder.meta.semester} onChange={v => handleMeta('semester', v)} options={SEMESTERS} />
           <Select label="Sec" value={builder.meta.section} onChange={v => handleMeta('section', v)} options={SECTIONS} />
           <Select label="Shift" value={builder.meta.shift} onChange={v => handleMeta('shift', v)} options={SHIFTS} />
@@ -342,8 +354,15 @@ const BuilderPage = () => {
 
   const [builders, setBuilders] = useState(() => {
     if (location.state?.editIds) return []; // Let useEffect handle it
-    return [generateBlankBuilder()];
+    const saved = getFromStorage('okara_builder_drafts');
+    return saved && saved.length > 0 ? saved : [generateBlankBuilder()];
   });
+
+  useEffect(() => {
+    if (builders && builders.length > 0) {
+      saveToStorage('okara_builder_drafts', builders);
+    }
+  }, [builders]);
 
   useEffect(() => {
     if (location.state?.editIds && timetables.length > 0) {
@@ -470,11 +489,13 @@ const BuilderPage = () => {
     }
 
     toast.success(`Successfully committed ${savedCount} timetable(s) to the server!`);
+    removeFromStorage('okara_builder_drafts');
     setBuilders([generateBlankBuilder(builders[builders.length - 1]?.meta)]);
   };
 
   const handleClearAll = () => {
     if (window.confirm('Clear ALL workspaces and start from scratch? This cannot be undone.')) {
+      removeFromStorage('okara_builder_drafts');
       setBuilders([generateBlankBuilder()]);
       toast.success('Workspace cleared. Starting fresh!');
     }

@@ -3,13 +3,14 @@ import { toast } from 'react-hot-toast';
 import { Upload, FileText, CheckCircle, AlertCircle, X, Loader, Database, Save, Edit, Trash2, Plus } from 'lucide-react';
 import { useTimetable } from '../../context/TimetableContext';
 import { parseTimetableFromPDF, generateFallbackData } from '../../utils/pdfParser';
-import { DEPARTMENTS, PROGRAMS, SEMESTERS, SHIFTS, SECTIONS } from '../../data/sampleData';
+import { DEPARTMENTS, PROGRAMS, SEMESTERS, SHIFTS, SECTIONS, DEPARTMENT_PROGRAMS } from '../../data/sampleData';
 
-const Select = ({ value, onChange, options }) => (
+const Select = ({ value, onChange, options, disabled }) => (
   <select
     value={value}
     onChange={e => onChange(e.target.value)}
-    className="border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white min-w-[100px]"
+    disabled={disabled}
+    className="border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white min-w-[100px] disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
   >
     <option value="">Select...</option>
     {options.map(o => <option key={o} value={o}>{o}</option>)}
@@ -20,7 +21,11 @@ const EditableTimetableCard = ({ timetable, onUpdate, onSave }) => {
   const [isEditing, setIsEditing] = useState(false);
 
   const handleMetaChange = (field, value) => {
-    onUpdate({ ...timetable, [field]: value });
+    if (field === 'department') {
+      onUpdate({ ...timetable, department: value, program: '' });
+    } else {
+      onUpdate({ ...timetable, [field]: value });
+    }
   };
 
   const handleClassChange = (day, index, field, value) => {
@@ -55,7 +60,12 @@ const EditableTimetableCard = ({ timetable, onUpdate, onSave }) => {
         {/* Selectors for override */}
         <div className="flex flex-wrap items-center gap-2">
           <Select value={timetable.department} onChange={v => handleMetaChange('department', v)} options={DEPARTMENTS} />
-          <Select value={timetable.program} onChange={v => handleMetaChange('program', v)} options={PROGRAMS} />
+          <Select 
+            value={timetable.program} 
+            onChange={v => handleMetaChange('program', v)} 
+            options={timetable.department ? (DEPARTMENT_PROGRAMS[timetable.department] || []) : []} 
+            disabled={!timetable.department}
+          />
           <Select value={timetable.semester} onChange={v => handleMetaChange('semester', v)} options={SEMESTERS} />
           <Select value={timetable.section} onChange={v => handleMetaChange('section', v)} options={SECTIONS} />
           <Select value={timetable.shift} onChange={v => handleMetaChange('shift', v)} options={SHIFTS} />

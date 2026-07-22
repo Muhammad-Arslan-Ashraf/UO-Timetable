@@ -1,7 +1,7 @@
 import { Search, ChevronDown } from 'lucide-react';
-import { DEPARTMENTS, PROGRAMS, SEMESTERS, SHIFTS, SECTIONS } from '../data/sampleData';
+import { DEPARTMENTS, PROGRAMS, SEMESTERS, SHIFTS, SECTIONS, DEPARTMENT_PROGRAMS } from '../data/sampleData';
 
-const Select = ({ label, value, onChange, options, placeholder }) => (
+const Select = ({ label, value, onChange, options, placeholder, disabled }) => (
   <div className="flex-1 min-w-[140px]">
     <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
       {label}
@@ -10,7 +10,8 @@ const Select = ({ label, value, onChange, options, placeholder }) => (
       <select
         value={value}
         onChange={e => onChange(e.target.value)}
-        className="w-full appearance-none bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent shadow-sm"
+        disabled={disabled}
+        className="w-full appearance-none bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent shadow-sm disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
       >
         <option value="">{placeholder}</option>
         {options.map(o => <option key={o} value={o}>{o}</option>)}
@@ -27,7 +28,7 @@ const TimetableFilters = ({ filters, onChange, onSearch, loading }) => (
       <Select
         label="Department"
         value={filters.department}
-        onChange={v => onChange({ ...filters, department: v })}
+        onChange={v => onChange({ ...filters, department: v, program: '' })}
         options={DEPARTMENTS}
         placeholder="Select Department"
       />
@@ -35,8 +36,9 @@ const TimetableFilters = ({ filters, onChange, onSearch, loading }) => (
         label="Program"
         value={filters.program}
         onChange={v => onChange({ ...filters, program: v })}
-        options={PROGRAMS}
-        placeholder="Select Program"
+        options={filters.department ? (DEPARTMENT_PROGRAMS[filters.department] || []) : []}
+        placeholder={filters.department ? "Select Program" : "Choose Dept First"}
+        disabled={!filters.department}
       />
       <Select
         label="Semester"

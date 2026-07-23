@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { db } from '../firebase/firebase';
-import { collection, collectionGroup, onSnapshot, doc, setDoc, deleteDoc, serverTimestamp, query } from 'firebase/firestore';
+import { collection, onSnapshot, doc, setDoc, deleteDoc, serverTimestamp, query, orderBy, limit } from 'firebase/firestore';
+import { DEPARTMENTS } from '../data/sampleData';
 
 const TimetableContext = createContext(null);
 
@@ -8,14 +9,30 @@ export const TimetableProvider = ({ children }) => {
   const [timetables, setTimetables] = useState([]);
   const [notifications, setNotifications] = useState([]);
 
-  // Listen to Firestore for timetables across all department subcollections
+  // Helper to derive department ID from department name
+  const getDeptId = (departmentName) => {
+    if (!departmentName) return 'general';
+    return departmentName.toLowerCase().replace(/[^a-z0-9]/g, '-');
+  };
+
+  // State to scope database query, defaulting to the first department
+  const [selectedDeptId, setSelectedDeptId] = useState(() => {
+    return DEPARTMENTS[0] ? getDeptId(DEPARTMENTS[0]) : 'general';
+  });
+
+  // Listen to Firestore for timetables under the selected department only
   useEffect(() => {
-    const q = query(collectionGroup(db, 'timetables'));
+    if (!selectedDeptId) {
+      setTimetables([]);
+      return;
+    }
+
+    const q = query(collection(db, 'departments', selectedDeptId, 'timetables'));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const fetchedTimetables = snapshot.docs.map(doc => ({
         ...doc.data(),
         id: doc.id,
-        _deptId: doc.ref.parent.parent?.id || 'general' // Safe check for legacy root collections
+        _deptId: selectedDeptId
       }));
       setTimetables(fetchedTimetables);
     }, (error) => {
@@ -23,16 +40,20 @@ export const TimetableProvider = ({ children }) => {
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [selectedDeptId]);
 
-  // Listen to Firestore for notifications
+  // Listen to Firestore for notifications with a limit of 30
   useEffect(() => {
-    const unsubscribe = onSnapshot(collection(db, 'notifications'), (snapshot) => {
+    const q = query(
+      collection(db, 'notifications'),
+      orderBy('createdAt', 'desc'),
+      limit(30)
+    );
+    const unsubscribe = onSnapshot(q, (snapshot) => {
       const fetchedNotifications = snapshot.docs.map(doc => ({
         ...doc.data(),
         id: doc.id
       }));
-      // Sort by createdAt descending
       const sortedNotifs = fetchedNotifications.sort((a, b) => new Date(b.createdAt || b.date) - new Date(a.createdAt || a.date));
       setNotifications(sortedNotifs);
     }, (error) => {
@@ -42,22 +63,17 @@ export const TimetableProvider = ({ children }) => {
     return () => unsubscribe();
   }, []);
 
-  const getDeptId = (departmentName) => {
-    if (!departmentName) return 'general';
-    return departmentName.toLowerCase().replace(/[^a-z0-9]/g, '-');
-  };
-
   const addTimetable = async (timetable) => {
     try {
       const deptId = getDeptId(timetable.department);
       
-      // 1. Ensure department document exists
+      // Ensure department document exists
       await setDoc(doc(db, 'departments', deptId), {
         name: timetable.department || 'General',
         updatedAt: serverTimestamp()
       }, { merge: true });
 
-      // 2. Add timetable to subcollection
+      // Add timetable to subcollection
       await setDoc(doc(db, 'departments', deptId, 'timetables', timetable.id), {
         ...timetable,
         createdAt: serverTimestamp(),
@@ -107,6 +123,11 @@ export const TimetableProvider = ({ children }) => {
   };
 
   const findTimetable = (dept, prog, semester, section, shift) => {
+    const deptId = getDeptId(dept);
+    if (selectedDeptId !== deptId) {
+      setSelectedDeptId(deptId);
+    }
+
     return timetables.find(t => {
       const safeCompare = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
       
@@ -115,7 +136,6 @@ export const TimetableProvider = ({ children }) => {
       const matchSem = safeCompare(t.semester, semester);
       const matchShift = safeCompare(t.shift, shift);
       
-      // Section is tricky: if user didn't pick one, or db has None/Empty, we match.
       const matchSec = !section || safeCompare(t.section, section) || safeCompare(t.section, 'None') || !t.section;
 
       return matchDept && matchProg && matchSem && matchShift && matchSec;
@@ -152,6 +172,9 @@ export const TimetableProvider = ({ children }) => {
   return (
     <TimetableContext.Provider value={{
       timetables,
+      selectedDeptId,
+      setSelectedDeptId,
+      getDeptId,
       addTimetable,
       updateTimetable,
       deleteTimetable,

@@ -3,7 +3,7 @@ import { toast } from 'react-hot-toast';
 import { Calendar, Trash2, Eye, BookOpen, Building2, Edit } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { DAY_ORDER } from '../../data/sampleData';
+import { DAY_ORDER, DEPARTMENTS } from '../../data/sampleData';
 
 const TimetableDetail = ({ timetable, onClose }) => (
   <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center p-4 overflow-y-auto">
@@ -88,7 +88,7 @@ const TimetableCard = ({ t, onView, onDelete, onEdit }) => {
 };
 
 const AllTimetables = () => {
-  const { timetables, deleteTimetable } = useTimetable();
+  const { timetables, deleteTimetable, selectedDeptId, setSelectedDeptId } = useTimetable();
   const [viewing, setViewing] = useState(null);
   const navigate = useNavigate();
 
@@ -134,11 +134,29 @@ const AllTimetables = () => {
   return (
     <div className="p-6 max-w-6xl mx-auto">
       {/* Page Header */}
-      <div className="mb-8">
-        <h1 className="font-heading text-2xl font-bold text-slate-800">All Timetables</h1>
-        <p className="text-slate-500 text-sm mt-1">
-          {timetables.length} timetable(s) across {departments.length} department(s)
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-5 border-b border-slate-100">
+        <div>
+          <h1 className="font-heading text-2xl font-bold text-slate-800">All Timetables</h1>
+          <p className="text-slate-500 text-sm mt-1">
+            {timetables.length} timetable(s) in selected department
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Department:</span>
+          <select
+            value={DEPARTMENTS.find(d => d.toLowerCase().replace(/[^a-z0-9]/g, '-') === selectedDeptId) || ""}
+            onChange={(e) => {
+              const dept = e.target.value;
+              const id = dept.toLowerCase().replace(/[^a-z0-9]/g, '-');
+              setSelectedDeptId(id);
+            }}
+            className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm"
+          >
+            {DEPARTMENTS.map(d => (
+              <option key={d} value={d}>{d}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {timetables.length === 0 ? (

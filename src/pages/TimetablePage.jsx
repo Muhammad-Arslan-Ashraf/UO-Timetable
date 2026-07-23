@@ -34,7 +34,7 @@ const EmptyState = ({ searched }) => (
 );
 
 const TimetablePage = () => {
-  const { findTimetable, timetables } = useTimetable();
+  const { findTimetable, timetables, setSelectedDeptId, getDeptId } = useTimetable();
 
   // Read saved filters once at mount time (stable reference)
   const savedSearchRef = useState(() => getSavedSearch())[0];
@@ -46,6 +46,13 @@ const TimetablePage = () => {
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [autoRestored, setAutoRestored] = useState(false);
+
+  // Sync selectedDeptId in context whenever the department filter changes
+  useEffect(() => {
+    if (filters.department) {
+      setSelectedDeptId(getDeptId(filters.department));
+    }
+  }, [filters.department, setSelectedDeptId, getDeptId]);
 
   // Auto-restore last search result once Firestore data is loaded
   useEffect(() => {

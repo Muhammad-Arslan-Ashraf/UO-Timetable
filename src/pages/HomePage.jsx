@@ -51,7 +51,6 @@ const HomePage = () => {
           backgroundImage: `url(${heroBg})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
-          backgroundAttachment: "fixed",
         }}
       >
         <div className="absolute inset-0 bg-indigo-950/70 backdrop-blur-[2px] z-0"></div>

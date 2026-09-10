@@ -51,10 +51,9 @@ const HomePage = () => {
           backgroundImage: `url(${heroBg})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
-          backgroundAttachment: "fixed",
         }}
       >
-        <div className="absolute inset-0 bg-indigo-950/70 backdrop-blur-[2px] z-0"></div>
+        <div className="absolute inset-0 bg-indigo-950/60 backdrop-blur-[1px] z-0"></div>
         <div className="relative max-w-4xl mx-auto text-center z-10">
           <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-4 py-1.5 text-sm text-blue-200 mb-6 backdrop-blur-sm">
             <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />

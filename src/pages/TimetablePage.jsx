@@ -5,7 +5,7 @@ import TimetableFilters from '../components/TimetableFilters';
 import DaySchedule from '../components/DaySchedule';
 import { useTimetable } from '../context/TimetableContext';
 import { DAY_ORDER } from '../data/sampleData';
-import { Search, BookOpen, Calendar, Printer, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Search, BookOpen, Calendar, Sparkles, CheckCircle2 } from 'lucide-react';
 
 const STORAGE_KEY = 'okara_last_timetable_search';
 
@@ -98,10 +98,6 @@ const TimetablePage = () => {
     }
   };
 
-  const handlePrint = () => {
-    window.print();
-  };
-
   const orderedDays = timetable
     ? DAY_ORDER.filter(d => timetable.days[d] && timetable.days[d].length > 0)
     : [];
@@ -164,16 +160,6 @@ const TimetablePage = () => {
                       {timetable.shift} Shift
                     </span>
                   </div>
-                </div>
-
-                <div className="flex items-center gap-3 self-start md:self-auto">
-                  <button
-                    onClick={handlePrint}
-                    className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-2xl text-xs transition-colors cursor-pointer"
-                  >
-                    <Printer size={15} />
-                    <span>Print Schedule</span>
-                  </button>
                 </div>
               </div>
 

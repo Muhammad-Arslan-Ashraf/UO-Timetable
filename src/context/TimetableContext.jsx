@@ -1,12 +1,13 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { db } from '../firebase/firebase';
-import { collection, onSnapshot, doc, setDoc, deleteDoc, serverTimestamp, query, orderBy, limit } from 'firebase/firestore';
+import { collection, onSnapshot, doc, setDoc, deleteDoc, serverTimestamp, query, orderBy, limit, collectionGroup } from 'firebase/firestore';
 import { DEPARTMENTS } from '../data/sampleData';
 
 const TimetableContext = createContext(null);
 
 export const TimetableProvider = ({ children }) => {
   const [timetables, setTimetables] = useState([]);
+  const [totalTimetablesCount, setTotalTimetablesCount] = useState(0);
   const [notifications, setNotifications] = useState([]);
 
   // Helper to derive department ID from department name
@@ -19,6 +20,21 @@ export const TimetableProvider = ({ children }) => {
   const [selectedDeptId, setSelectedDeptId] = useState(() => {
     return DEPARTMENTS[0] ? getDeptId(DEPARTMENTS[0]) : 'general';
   });
+
+  // Listen to Firestore for global total count of all timetables across all departments
+  useEffect(() => {
+    try {
+      const q = query(collectionGroup(db, 'timetables'));
+      const unsubscribe = onSnapshot(q, (snapshot) => {
+        setTotalTimetablesCount(snapshot.docs.length);
+      }, (error) => {
+        console.warn("Error fetching total timetables count:", error);
+      });
+      return () => unsubscribe();
+    } catch (err) {
+      console.warn("CollectionGroup error:", err);
+    }
+  }, []);
 
   // Listen to Firestore for timetables under the selected department only
   useEffect(() => {
@@ -172,6 +188,7 @@ export const TimetableProvider = ({ children }) => {
   return (
     <TimetableContext.Provider value={{
       timetables,
+      totalTimetablesCount,
       selectedDeptId,
       setSelectedDeptId,
       getDeptId,

@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
-import { Upload, FileText, CheckCircle, AlertCircle, X, Loader, Database, Save, Edit, Trash2, Plus } from 'lucide-react';
+import { Upload, FileText, CheckCircle, AlertCircle, X, Loader, Database, Save, Edit, Trash2, Plus, LayoutGrid } from 'lucide-react';
 import { useTimetable } from '../../context/TimetableContext';
 import { parseTimetableFromPDF, generateFallbackData } from '../../utils/pdfParser';
 import { DEPARTMENTS, PROGRAMS, SEMESTERS, SHIFTS, SECTIONS, DEPARTMENT_PROGRAMS } from '../../data/sampleData';
@@ -17,7 +18,7 @@ const Select = ({ value, onChange, options, disabled }) => (
   </select>
 );
 
-const EditableTimetableCard = ({ timetable, onUpdate, onSave }) => {
+const EditableTimetableCard = ({ timetable, onUpdate, onSave, onOpenInBuilder }) => {
   const [isEditing, setIsEditing] = useState(false);
 
   const handleMetaChange = (field, value) => {
@@ -75,21 +76,29 @@ const EditableTimetableCard = ({ timetable, onUpdate, onSave }) => {
           <span className="bg-indigo-50 text-indigo-700 text-[10px] uppercase tracking-wider font-bold px-2 py-1 rounded">
             {countTotalClasses(timetable.days)} Classes Found
           </span>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               onClick={() => setIsEditing(!isEditing)}
-              className={`text-xs font-semibold py-1.5 px-3 rounded-lg flex items-center gap-1.5 transition-colors border ${
+              className={`text-xs font-semibold py-1.5 px-2.5 rounded-lg flex items-center gap-1 transition-colors border ${
                 isEditing ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
               }`}
             >
               {isEditing ? <CheckCircle size={13} /> : <Edit size={13} />}
-              {isEditing ? 'Done Editing' : 'Edit Classes'}
+              {isEditing ? 'Done' : 'Edit'}
             </button>
+            {onOpenInBuilder && (
+              <button
+                onClick={() => onOpenInBuilder(timetable)}
+                className="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold py-1.5 px-2.5 rounded-lg flex items-center gap-1 transition-colors border border-indigo-200"
+              >
+                <LayoutGrid size={13} /> Builder
+              </button>
+            )}
             <button
               onClick={() => onSave(timetable)}
-              className="text-xs bg-slate-800 hover:bg-slate-900 text-white font-semibold py-1.5 px-3 rounded-lg flex items-center gap-1.5 transition-colors"
+              className="text-xs bg-slate-800 hover:bg-slate-900 text-white font-semibold py-1.5 px-2.5 rounded-lg flex items-center gap-1 transition-colors"
             >
-              <Save size={13} /> Save Table
+              <Save size={13} /> Save
             </button>
           </div>
         </div>
@@ -160,11 +169,18 @@ const EditableTimetableCard = ({ timetable, onUpdate, onSave }) => {
 
 const UploadPage = () => {
   const { addTimetable } = useTimetable();
+  const navigate = useNavigate();
   const fileRef = useRef();
   const [file, setFile] = useState(null);
   const [step, setStep] = useState('idle'); 
   const [progress, setProgress] = useState(0);
   const [parsedList, setParsedList] = useState([]);
+
+  const handleOpenInBuilder = (itemOrList) => {
+    const listToOpen = Array.isArray(itemOrList) ? itemOrList : [itemOrList];
+    navigate('/admin/builder', { state: { initialTimetables: listToOpen } });
+    toast.success(`Opening ${listToOpen.length} timetable(s) in Visual Builder!`);
+  };
 
   const handleDrop = (e) => {
     e.preventDefault();
@@ -338,19 +354,27 @@ const UploadPage = () => {
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-indigo-50 border border-indigo-200 rounded-xl px-5 py-4">
             <div className="flex items-center gap-3">
-              <CheckCircle size={20} className="text-indigo-600" />
+              <CheckCircle size={20} className="text-indigo-600 shrink-0" />
               <div>
                 <p className="font-bold text-indigo-900">Extracted {parsedList.length} timetable{parsedList.length > 1 ? 's' : ''}!</p>
-                <p className="text-xs text-indigo-700 mt-0.5">Please review the details. Click <span className="font-bold">Edit Classes</span> if the parser missed anything!</p>
+                <p className="text-xs text-indigo-700 mt-0.5">Open extracted PDF tables directly in Visual Builder or save to server.</p>
               </div>
             </div>
             
-            <button
-              onClick={handleSaveAll}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 shadow-sm transition-colors shrink-0"
-            >
-              <Database size={16} /> Save Final Timetables
-            </button>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                onClick={() => handleOpenInBuilder(parsedList)}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 shadow-sm transition-colors"
+              >
+                <LayoutGrid size={16} /> Open All in Visual Builder
+              </button>
+              <button
+                onClick={handleSaveAll}
+                className="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 shadow-sm transition-colors"
+              >
+                <Database size={16} /> Save Final Timetables
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
@@ -360,6 +384,7 @@ const UploadPage = () => {
                 timetable={timetable} 
                 onUpdate={(updated) => handleUpdate(timetable.id, updated)} 
                 onSave={handleSaveSingle} 
+                onOpenInBuilder={handleOpenInBuilder}
               />
             ))}
           </div>

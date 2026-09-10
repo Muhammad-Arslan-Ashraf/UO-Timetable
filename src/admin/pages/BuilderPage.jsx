@@ -332,6 +332,66 @@ const XIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
 );
 
+const convertTimetableToBuilder = (t) => {
+  if (!t) return null;
+  
+  const timeSlotsSet = new Set();
+  const grid = {};
+  
+  DAY_ORDER.forEach(day => {
+    grid[day] = {};
+    const dayClasses = t.days?.[day] || [];
+    dayClasses.forEach(cls => {
+      if (cls.time) {
+        const trimmedTime = cls.time.trim();
+        timeSlotsSet.add(trimmedTime);
+        grid[day][trimmedTime] = {
+          subject: cls.subject || '',
+          teacher: cls.teacher || '',
+          room: cls.room || '',
+          span: cls.span || 1
+        };
+      }
+    });
+  });
+  
+  let timeSlots = Array.from(timeSlotsSet);
+  
+  const parseStartTime = (slotStr) => {
+    const match = slotStr.match(/(\d{1,2}):(\d{2})/);
+    if (!match) return 0;
+    let hrs = parseInt(match[1], 10);
+    const mins = parseInt(match[2], 10);
+    if (hrs >= 1 && hrs <= 7) hrs += 12;
+    return hrs * 60 + mins;
+  };
+  timeSlots.sort((a, b) => parseStartTime(a) - parseStartTime(b));
+
+  if (timeSlots.length === 0) {
+    timeSlots = ['8:30-10:00', '10:00-11:30', '11:30-1:00'];
+  }
+
+  const dept = t.department || DEPARTMENTS[0];
+  const progOptions = DEPARTMENT_PROGRAMS[dept] || PROGRAMS;
+  const prog = (t.program && progOptions.includes(t.program)) ? t.program : (progOptions[0] || 'General');
+
+  return {
+    id: t.id || `b_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+    meta: {
+      department: dept,
+      program: prog,
+      semester: t.semester || SEMESTERS[0],
+      section: t.section || SECTIONS[0],
+      shift: t.shift || SHIFTS[0],
+      season: t.season || 'Fall',
+      year: t.year || new Date().getFullYear().toString(),
+      wef: t.wef || ''
+    },
+    timeSlots,
+    grid
+  };
+};
+
 const BuilderPage = () => {
   const { timetables, addTimetable, updateTimetable } = useTimetable();
   const location = useLocation();
@@ -353,6 +413,10 @@ const BuilderPage = () => {
   });
 
   const [builders, setBuilders] = useState(() => {
+    if (location.state?.initialTimetables && location.state.initialTimetables.length > 0) {
+      const initial = location.state.initialTimetables.map(t => convertTimetableToBuilder(t)).filter(Boolean);
+      if (initial.length > 0) return initial;
+    }
     if (location.state?.editIds) return []; // Let useEffect handle it
     const saved = getFromStorage('okara_builder_drafts');
     return saved && saved.length > 0 ? saved : [generateBlankBuilder()];
@@ -365,53 +429,23 @@ const BuilderPage = () => {
   }, [builders]);
 
   useEffect(() => {
-    if (location.state?.editIds && timetables.length > 0) {
+    if (location.state?.initialTimetables && location.state.initialTimetables.length > 0) {
+      const extractedBuilders = location.state.initialTimetables
+        .map(t => convertTimetableToBuilder(t))
+        .filter(Boolean);
+      
+      if (extractedBuilders.length > 0) {
+        setBuilders(extractedBuilders);
+      }
+    } else if (location.state?.editIds && timetables.length > 0) {
       const editBuilders = location.state.editIds.map(id => {
         const t = timetables.find(x => x.id === id);
-        if (!t) return null;
-        
-        const timeSlotsSet = new Set();
-        const grid = {};
-        
-        DAY_ORDER.forEach(day => {
-          grid[day] = {};
-          const dayClasses = t.days[day] || [];
-          dayClasses.forEach(cls => {
-            timeSlotsSet.add(cls.time);
-            grid[day][cls.time] = {
-              subject: cls.subject,
-              teacher: cls.teacher,
-              room: cls.room,
-              span: 1
-            };
-          });
-        });
-        
-        let timeSlots = Array.from(timeSlotsSet);
-        if (timeSlots.length === 0) {
-          timeSlots = ['8:30-10:00', '10:00-11:30', '11:30-1:00'];
-        }
-        
-        return {
-          id: t.id,
-          meta: {
-            department: t.department || DEPARTMENTS[0],
-            program: t.program || PROGRAMS[0],
-            semester: t.semester || SEMESTERS[0],
-            section: t.section || SECTIONS[0],
-            shift: t.shift || SHIFTS[0],
-            season: t.season || 'Fall',
-            year: t.year || new Date().getFullYear().toString(),
-            wef: t.wef || ''
-          },
-          timeSlots,
-          grid
-        };
+        return convertTimetableToBuilder(t);
       }).filter(Boolean);
 
       if (editBuilders.length > 0) {
         setBuilders(editBuilders);
-      } else {
+      } else if (builders.length === 0) {
         setBuilders([generateBlankBuilder()]);
       }
     } else if (builders.length === 0) {

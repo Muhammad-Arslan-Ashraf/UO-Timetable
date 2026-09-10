@@ -96,7 +96,7 @@ export const DEPARTMENT_PROGRAMS = {
 
 export const DEPARTMENTS = Object.keys(DEPARTMENT_PROGRAMS).sort((a, b) => a.localeCompare(b));
 export const PROGRAMS = [...new Set(Object.values(DEPARTMENT_PROGRAMS).flat())];
-export const SEMESTERS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th',];
+export const SEMESTERS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th','1st A+2nd'];
 export const SECTIONS = ['None', 'A', 'B', 'C', 'D', 'A+B','A+C','A+D','B+A','B+C','B+D','C+A','C+B','C+D','D+A','D+B','D+C','All'];
 export const SHIFTS = ['Morning', 'Evening'];
 export const DAY_ORDER = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];

@@ -1,3 +1,4 @@
+
 export const SAMPLE_NOTIFICATIONS = [
   {
     id: 'notif-1',
@@ -108,33 +109,3 @@ export const DAY_COLORS = {
   Saturday: '#ec4899',
   Sunday: '#8b5cf6',
 };
-
-// ── Semester + Section Combinations ─────────────────────────────────────
-// Har semester ke sath har section ka combination (e.g. "1st A", "2nd None", "3rd All")
-export const SEMESTER_SECTION_COMBINATIONS = SEMESTERS.flatMap((semester) =>
-  SECTIONS.map((section) => ({
-    semester,
-    section,
-    label: section === 'None' ? semester : `${semester} ${section}`,
-  }))
-);
-
-// Sirf string labels chahiye ho to yeh use karein (e.g. "1st A", "2nd None", "8th All")
-export const SEMESTER_SECTION_LABELS = SEMESTER_SECTION_COMBINATIONS.map((c) => c.label);
-
-// Helper: kisi bhi semester ke liye uske sections nikalne ke liye
-export const getSectionsForSemester = (semester) =>
-  SEMESTER_SECTION_COMBINATIONS.filter((c) => c.semester === semester);
-
-// Helper: do ya zyada semesters ke sath multiple sections diye jayein to
-// unka valid combined list bana kar deta hai
-// Example: buildSemesterSectionSelections([{ semester: '1st', section: 'A' }, { semester: '2nd', section: 'None' }])
-// => [{ semester: '1st', section: 'A', label: '1st A' }, { semester: '2nd', section: 'None', label: '2nd' }]
-export const buildSemesterSectionSelections = (selections = []) =>
-  selections
-    .filter(({ semester, section }) => SEMESTERS.includes(semester) && SECTIONS.includes(section))
-    .map(({ semester, section }) => ({
-      semester,
-      section,
-      label: section === 'None' ? semester : `${semester} ${section}`,
-    }));

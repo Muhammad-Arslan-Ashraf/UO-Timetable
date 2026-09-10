@@ -46,15 +46,15 @@ const Footer = () => (
           <ul className="space-y-2 text-sm">
             <li className="flex items-start gap-2">
               <MapPin size={14} className="mt-0.5 text-indigo-400 shrink-0" />
-              University Road, Okara, Punjab, Pakistan
+              2 KM Multan Road, Renala Khurd Bypass, Okara, Punjab, Pakistan
             </li>
             <li className="flex items-center gap-2">
               <Phone size={14} className="text-indigo-400" />
-              +92 (044) 2520126
+            044-2636060
             </li>
             <li className="flex items-center gap-2">
               <Mail size={14} className="text-indigo-400" />
-              info@uokara.edu.pk
+              info@uo.edu.pk
             </li>
           </ul>
         </div>
